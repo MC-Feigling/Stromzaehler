@@ -1,8 +1,9 @@
 """Verbrauchsberechnung und Hochrechnung (reine Funktionen, ohne DB/HTTP).
 
-Konvention: Eine Ablesung am Tag d beschreibt den Stand zu Beginn dieses Tages.
-Der Verbrauch zwischen zwei Ablesungen wird gleichmäßig auf die Tage dazwischen
-verteilt. Der Verbrauch des Jahres J ist damit Stand(1.1.J+1) - Stand(1.1.J).
+Konvention: Eine Ablesung am Tag d beschreibt den Stand am Ende dieses Tages.
+Der Verbrauch zwischen zwei Ablesungen wird gleichmäßig auf die Tage nach der
+ersten bis einschließlich der zweiten verteilt. Der Verbrauch des Jahres J ist
+damit Stand(31.12.J) - Stand(31.12.J-1).
 """
 from __future__ import annotations
 
@@ -44,7 +45,7 @@ def daily_rates(readings: list[Reading]) -> dict[date, float]:
         if days <= 0:
             continue
         rate = consumption_between(prev, cur) / days
-        for i in range(days):
+        for i in range(1, days + 1):
             rates[prev.date + timedelta(i)] = rate
     return rates
 

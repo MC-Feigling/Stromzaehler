@@ -1,6 +1,8 @@
 """HTTP-API und Auslieferung der Oberfläche."""
 from __future__ import annotations
 
+import base64
+import binascii
 import csv
 import hmac
 import io
@@ -13,7 +15,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, g, jsonify, request
 
 from .calc import Reading, Tariff, year_stats
-from .importer import parse_csv
+from .importer import parse_csv, parse_xlsx
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meters (
@@ -307,7 +309,14 @@ def create_app(db_path: str | None = None, password: str | None = None) -> Flask
     def import_csv(meter_id):
         meter_or_404(meter_id)
         data = body()
-        rows, errors = parse_csv(str(data.get("csv", "")))
+        if "xlsx" in data:
+            try:
+                content = base64.b64decode(str(data["xlsx"]), validate=True)
+            except binascii.Error:
+                abort(400, "Ungültige Datei")
+            rows, errors = parse_xlsx(content)
+        else:
+            rows, errors = parse_csv(str(data.get("csv", "")))
         existing = {r["date"] for r in reading_rows(meter_id)}
         new = [r for r in rows if r[0].isoformat() not in existing]
         if not data.get("dry_run"):

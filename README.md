@@ -14,8 +14,8 @@ für Zugriff aus dem Internet gehört ein Reverse-Proxy mit HTTPS davor.
 
 ## Daten aus APEX übernehmen
 
-1. In APEX den Report mit den Ablesungen als CSV herunterladen
-   (*Aktionen → Herunterladen → CSV*).
+1. In APEX den Report mit den Ablesungen als Excel oder CSV herunterladen
+   (*Aktionen → Herunterladen*).
 2. In der App *Einstellungen → Import / Export* die Datei wählen.
 3. Vorschau prüfen und importieren.
 
@@ -29,12 +29,13 @@ Datei erstellen.
 - Mehrere Zähler (Bezug und Einspeisung)
 - Tarife mit Gültigkeitsdatum: Kosten, Abschläge, Nachzahlung/Guthaben
 - Monats- und Summendiagramm im Vergleich zum Vorjahr
-- CSV-Import und -Export
+- Import aus Excel (.xlsx) und CSV, Export als CSV
 
 ## So wird gerechnet
 
-- Eine Ablesung gilt zu Beginn ihres Tages. Zwischen zwei Ablesungen wird der
-  Verbrauch gleichmäßig auf die Tage verteilt.
+- Eine Ablesung gilt am Ende ihres Tages: Der Jahresverbrauch ist die Differenz
+  der Stände am 31.12. Zwischen zwei Ablesungen wird der Verbrauch gleichmäßig
+  auf die Tage verteilt.
 - Hochrechnung: Fehlende Tage werden aus dem Verbrauch desselben Tages im Vorjahr
   geschätzt, skaliert mit „dieses Jahr / Vorjahr“ im bisher gemessenen Zeitraum
   (ab 30 gemeinsamen Tagen, begrenzt auf 0,5 bis 1,5).

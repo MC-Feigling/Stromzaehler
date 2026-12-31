@@ -128,8 +128,11 @@ function renderOverview() {
   let delta = "", deltaClass = "";
   if (cur.total !== null && cur.complete && prev.complete && prev.total > 0) {
     const pct = (cur.total / prev.total - 1) * 100;
-    delta = `${pct > 0 ? "▲ +" : "▼ "}${fmt(pct, 1)} % zu ${prev.year}`;
-    deltaClass = (pct > 0) !== feedIn ? "bad" : "good";
+    if (Math.abs(pct) < 0.05) delta = `wie ${prev.year}`;
+    else {
+      delta = `${pct > 0 ? "▲ +" : "▼ "}${fmt(pct, 1)} % zu ${prev.year}`;
+      deltaClass = (pct > 0) !== feedIn ? "bad" : "good";
+    }
   }
   const label = cur.is_forecast ? `Hochrechnung ${cur.year}` : `${word} ${cur.year}`;
   tiles.push(tile(label, cur.total === null ? "–" : `${fmt(cur.total)} ${unit}`,
@@ -322,15 +325,21 @@ $("#import-file").onchange = safe(async (e) => {
   const file = e.target.files[0];
   if (!file) return;
   const buffer = await file.arrayBuffer();
-  let csv;
-  try {
-    csv = new TextDecoder("utf-8", { fatal: true }).decode(buffer);
-  } catch {
-    csv = new TextDecoder("windows-1252").decode(buffer);
+  let payload;
+  if (/\.xlsx$/i.test(file.name)) {
+    let binary = "";
+    for (const byte of new Uint8Array(buffer)) binary += String.fromCharCode(byte);
+    payload = { xlsx: btoa(binary) };
+  } else {
+    try {
+      payload = { csv: new TextDecoder("utf-8", { fatal: true }).decode(buffer) };
+    } catch {
+      payload = { csv: new TextDecoder("windows-1252").decode(buffer) };
+    }
   }
   const meterId = state.meterId;
   const url = `api/meters/${meterId}/import`;
-  const r = await api(url, "POST", { csv, dry_run: true });
+  const r = await api(url, "POST", { ...payload, dry_run: true });
   const lines = [`${r.count} neue Ablesungen, ${r.skipped} schon vorhanden, ${r.error_count} fehlerhafte Zeilen.`,
     ...r.preview.map((p) => `${day(p.date)}: ${num(p.value)}`), ...r.errors];
   if (r.decreasing) lines.push(`Achtung: ${r.decreasing}-mal sinkt der Zählerstand – bitte prüfen.`);
@@ -341,7 +350,7 @@ $("#import-file").onchange = safe(async (e) => {
       type: "button", className: "primary",
       onclick: safe(async (ev) => {
         ev.target.disabled = true;
-        const done = await api(url, "POST", { csv });
+        const done = await api(url, "POST", payload);
         box.replaceChildren(`${done.count} Ablesungen importiert.`);
         await refresh();
       }),

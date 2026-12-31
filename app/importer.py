@@ -1,4 +1,4 @@
-"""CSV-Import, tolerant gegenüber Exporten aus Oracle APEX und Excel."""
+"""Import von CSV und Excel (.xlsx), tolerant gegenüber Exporten aus Oracle APEX."""
 from __future__ import annotations
 
 import csv
@@ -6,6 +6,10 @@ import io
 import math
 import re
 from datetime import date, datetime
+
+import openpyxl
+
+MAX_ROWS = 20000
 
 MONTHS = {
     "jan": 1, "feb": 2, "mar": 3, "mär": 3, "mrz": 3, "apr": 4, "may": 5, "mai": 5,
@@ -57,6 +61,36 @@ def parse_csv(text: str):
         return [], ["Die Datei ist leer."]
     delimiter = max(";\t,", key=lines[0].count)
     table = list(csv.reader(io.StringIO("\n".join(lines)), delimiter=delimiter))
+    return parse_table(table, german=delimiter == ";")
+
+
+def parse_xlsx(content: bytes):
+    """Wie parse_csv, liest das erste Tabellenblatt einer Excel-Datei."""
+    def text(cell) -> str:
+        if cell is None:
+            return ""
+        if isinstance(cell, (datetime, date)):
+            return cell.strftime("%Y-%m-%d")
+        return str(cell)
+
+    try:
+        book = openpyxl.load_workbook(io.BytesIO(content), read_only=True, data_only=True)
+        sheet = book.worksheets[0]
+        table = []
+        for row in sheet.iter_rows(values_only=True):
+            if any(c not in (None, "") for c in row):
+                table.append([text(c) for c in row])
+            if len(table) > MAX_ROWS:
+                return [], [f"Mehr als {MAX_ROWS} Zeilen."]
+        book.close()
+    except Exception:  # openpyxl wirft je nach Defekt sehr verschiedene Fehler
+        return [], ["Die Excel-Datei konnte nicht gelesen werden."]
+    if not table:
+        return [], ["Die Datei ist leer."]
+    return parse_table(table, german=False)
+
+
+def parse_table(table: list[list[str]], german: bool):
 
     header = [c.strip().lower() for c in table[0]]
 
@@ -86,12 +120,12 @@ def parse_csv(text: str):
     for number, cells in enumerate(table[1:] if has_header else table, start=2 if has_header else 1):
         try:
             day = parse_date(cells[date_col])
-            value = parse_number(cells[value_col], german=delimiter == ";")
+            value = parse_number(cells[value_col], german=german)
             old_end = new_start = None
             if end_col is not None and end_col < len(cells) and cells[end_col].strip():
-                old_end = parse_number(cells[end_col], german=delimiter == ";")
+                old_end = parse_number(cells[end_col], german=german)
                 raw = cells[start_col].strip() if start_col is not None and start_col < len(cells) else ""
-                new_start = parse_number(raw or "0", german=delimiter == ";")
+                new_start = parse_number(raw or "0", german=german)
         except (ValueError, IndexError) as exc:
             errors.append(f"Zeile {number}: {exc}")
             continue

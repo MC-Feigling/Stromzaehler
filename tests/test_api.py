@@ -1,5 +1,8 @@
-from datetime import date
+import base64
+import io
+from datetime import date, datetime
 
+import openpyxl
 import pytest
 
 from app.importer import parse_csv
@@ -20,11 +23,11 @@ def add(client, day, value, **extra):
 
 
 def test_reading_flow_and_plausibility(client):
-    assert add(client, "2026-01-01", 100).status_code == 201
-    low = add(client, "2026-02-01", 50)
+    assert add(client, "2025-12-31", 100).status_code == 201
+    low = add(client, "2026-01-31", 50)
     assert low.status_code == 409 and low.json["confirm"]
-    assert add(client, "2026-02-01", 410).status_code == 201
-    assert add(client, "2026-02-01", 410, force=True).status_code == 409
+    assert add(client, "2026-01-31", 410).status_code == 201
+    assert add(client, "2026-01-31", 410, force=True).status_code == 409
     assert client.get("/api/meters/1/readings").json[0]["per_day"] == 10
     assert client.get("/api/meters/1/stats").json["current"]["total"] == 3650
 
@@ -65,3 +68,18 @@ def test_import_export_roundtrip(client):
 def test_import_formats(text):
     rows, errors = parse_csv(text)
     assert not errors and rows[0][:2] == (date(2026, 1, 5), 100.5)
+
+
+def test_xlsx_import(client):
+    book = openpyxl.Workbook()
+    book.active.append(["ID", "DATUM", "ZAEHLERSTAND", "DIFFERENZ"])
+    book.active.append([2, datetime(2026, 1, 15), 250, 150])
+    book.active.append([1, datetime(2026, 1, 1), 100, 100])
+    out = io.BytesIO()
+    book.save(out)
+    url = "/api/meters/1/import"
+    payload = {"xlsx": base64.b64encode(out.getvalue()).decode()}
+    assert client.post(url, json=payload, headers=H).json["count"] == 2
+    assert client.get("/api/meters/1/readings").json[0]["used"] == 150
+    broken = client.post(url, json={"xlsx": base64.b64encode(b"kaputt").decode()}, headers=H).json
+    assert broken["count"] == 0 and broken["errors"]
