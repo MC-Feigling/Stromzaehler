@@ -1,0 +1,17 @@
+services:
+  stromzaehler:
+    build: .
+    container_name: stromzaehler
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      TZ: Europe/Berlin
+      # Passwortschutz (empfohlen): in einer .env-Datei APP_PASSWORD=... setzen
+      APP_USER: ${APP_USER:-admin}
+      APP_PASSWORD: ${APP_PASSWORD:-}
+    volumes:
+      - stromzaehler-data:/data
+
+volumes:
+  stromzaehler-data:

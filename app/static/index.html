@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#257de0">
+  <title>Stromzähler</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>⚡ Stromzähler</h1>
+    <select id="meter" aria-label="Zähler"></select>
+    <nav>
+      <button data-tab="overview" class="active">Übersicht</button>
+      <button data-tab="readings">Ablesungen</button>
+      <button data-tab="settings">Einstellungen</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="overview">
+      <form id="entry" class="card">
+        <h2 id="entry-title">Neue Ablesung</h2>
+        <div class="row">
+          <label>Datum <input type="date" name="date" required></label>
+          <label>Zählerstand <input type="text" inputmode="decimal" name="value" required autocomplete="off"></label>
+          <label class="grow">Notiz <input type="text" name="note" maxlength="500"></label>
+        </div>
+        <label class="check"><input type="checkbox" name="replaced"> Zählerwechsel seit der letzten Ablesung</label>
+        <div class="row" id="replace-fields" hidden>
+          <label>Endstand alter Zähler <input type="text" inputmode="decimal" name="old_end"></label>
+          <label>Anfangsstand neuer Zähler <input type="text" inputmode="decimal" name="new_start" value="0"></label>
+        </div>
+        <div class="row">
+          <button type="submit" class="primary">Speichern</button>
+          <button type="button" id="cancel-edit" hidden>Abbrechen</button>
+          <span id="last-info" class="muted"></span>
+        </div>
+      </form>
+
+      <div class="row between">
+        <h2>Jahresverlauf</h2>
+        <label class="inline">Jahr <select id="year"></select></label>
+      </div>
+      <div id="tiles" class="tiles"></div>
+      <p id="method" class="muted small"></p>
+
+      <div class="card">
+        <h3 id="monthly-title">Verbrauch je Monat</h3>
+        <div class="legend"></div>
+        <div id="monthly" class="chart"></div>
+      </div>
+      <div class="card">
+        <h3 id="cumulative-title">Aufsummierter Verbrauch</h3>
+        <div class="legend"></div>
+        <div id="cumulative" class="chart"></div>
+      </div>
+      <details class="card">
+        <summary>Werte als Tabelle</summary>
+        <div class="scroll"><table id="month-table"></table></div>
+      </details>
+    </section>
+
+    <section id="readings" hidden>
+      <div class="card">
+        <h2>Ablesungen</h2>
+        <div class="scroll"><table id="reading-table"></table></div>
+      </div>
+    </section>
+
+    <section id="settings" hidden>
+      <form id="tariff" class="card">
+        <h2>Tarif</h2>
+        <p class="muted small">Für jede Preisänderung einen Eintrag anlegen. Gleiches Datum überschreibt.</p>
+        <div class="row">
+          <label>Gültig ab <input type="date" name="valid_from" required></label>
+          <label>Arbeitspreis (ct je Einheit) <input type="text" inputmode="decimal" name="price_ct" required></label>
+          <label>Grundpreis (€/Monat) <input type="text" inputmode="decimal" name="base_eur"></label>
+          <label>Abschlag (€/Monat) <input type="text" inputmode="decimal" name="payment_eur"></label>
+        </div>
+        <button class="primary">Tarif speichern</button>
+        <div class="scroll"><table id="tariff-table"></table></div>
+      </form>
+
+      <div class="card">
+        <h2>Import / Export</h2>
+        <p class="muted small">Excel (.xlsx) oder CSV mit Spalten für Datum und Zählerstand, z. B. der Download aus einem APEX-Report.
+          Schon vorhandene Daten werden übersprungen. Der Import geht in den oben gewählten Zähler.</p>
+        <input type="file" id="import-file" accept=".xlsx,.csv,.txt,text/csv">
+        <div id="import-preview"></div>
+        <p><a id="export" download>Ablesungen als CSV herunterladen</a></p>
+      </div>
+
+      <form id="meter-form" class="card">
+        <h2>Zähler</h2>
+        <div class="row">
+          <label>Name <input type="text" name="name" required maxlength="80"></label>
+          <label>Zählernummer <input type="text" name="number" maxlength="80"></label>
+          <label>Einheit <input type="text" name="unit" maxlength="10"></label>
+          <label>Art <select name="kind">
+            <option value="bezug">Bezug (Verbrauch)</option>
+            <option value="einspeisung">Einspeisung (PV)</option>
+          </select></label>
+        </div>
+        <div class="row">
+          <button class="primary">Änderungen speichern</button>
+          <button type="button" id="meter-new">Als neuen Zähler anlegen</button>
+          <button type="button" id="meter-delete" class="danger">Zähler löschen</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <div id="toast" role="status" hidden></div>
+  <div id="tooltip" hidden></div>
+  <script src="charts.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
