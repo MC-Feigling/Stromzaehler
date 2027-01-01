@@ -8,7 +8,7 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="fit">
   <header>
     <h1>⚡ Stromzähler</h1>
     <select id="meter" aria-label="Zähler"></select>
@@ -22,45 +22,45 @@
   <main>
     <section id="overview">
       <form id="entry" class="card">
-        <h2 id="entry-title">Neue Ablesung</h2>
-        <div class="row">
+        <h2 id="entry-title" hidden>Neue Ablesung</h2>
+        <div class="entry-grid">
           <label>Datum <input type="date" name="date" required></label>
-          <label>Zählerstand <input type="text" inputmode="decimal" name="value" required autocomplete="off"></label>
-          <label class="grow">Notiz <input type="text" name="note" maxlength="500"></label>
+          <label>Zählerstand <input type="text" inputmode="decimal" name="value" placeholder="Zählerstand" required autocomplete="off"></label>
+          <label class="note">Notiz <input type="text" name="note" placeholder="Notiz" maxlength="500"></label>
+          <button type="submit" class="primary">Speichern</button>
         </div>
-        <label class="check"><input type="checkbox" name="replaced"> Zählerwechsel seit der letzten Ablesung</label>
         <div class="row" id="replace-fields" hidden>
           <label>Endstand alter Zähler <input type="text" inputmode="decimal" name="old_end"></label>
           <label>Anfangsstand neuer Zähler <input type="text" inputmode="decimal" name="new_start" value="0"></label>
         </div>
-        <div class="row">
-          <button type="submit" class="primary">Speichern</button>
-          <button type="button" id="cancel-edit" hidden>Abbrechen</button>
+        <div class="entry-foot small">
+          <label class="check"><input type="checkbox" name="replaced"> Zählerwechsel</label>
           <span id="last-info" class="muted"></span>
+          <button type="button" id="cancel-edit" class="small-btn" hidden>Abbrechen</button>
         </div>
       </form>
 
-      <div class="row between">
-        <h2>Jahresverlauf</h2>
-        <label class="inline">Jahr <select id="year"></select></label>
+      <div id="tiles" class="tiles">
+        <label class="tile" id="year-tile">Jahr <select id="year"></select></label>
       </div>
-      <div id="tiles" class="tiles"></div>
       <p id="method" class="muted small"></p>
 
-      <div class="card">
-        <h3 id="monthly-title">Verbrauch je Monat</h3>
-        <div class="legend"></div>
-        <div id="monthly" class="chart"></div>
+      <div class="chart-switch">
+        <button type="button" data-chart="monthly" class="active">Je Monat</button>
+        <button type="button" data-chart="cumulative">Aufsummiert</button>
       </div>
-      <div class="card">
-        <h3 id="cumulative-title">Aufsummierter Verbrauch</h3>
-        <div class="legend"></div>
-        <div id="cumulative" class="chart"></div>
+      <div class="charts" data-show="monthly">
+        <div class="card chart-card" data-name="monthly">
+          <h3 id="monthly-title">Verbrauch je Monat</h3>
+          <div class="legend"></div>
+          <div id="monthly" class="chart"></div>
+        </div>
+        <div class="card chart-card" data-name="cumulative">
+          <h3 id="cumulative-title">Aufsummierter Verbrauch</h3>
+          <div class="legend"></div>
+          <div id="cumulative" class="chart"></div>
+        </div>
       </div>
-      <details class="card">
-        <summary>Werte als Tabelle</summary>
-        <div class="scroll"><table id="month-table"></table></div>
-      </details>
     </section>
 
     <section id="readings" hidden>
@@ -68,6 +68,10 @@
         <h2>Ablesungen</h2>
         <div class="scroll"><table id="reading-table"></table></div>
       </div>
+      <details class="card">
+        <summary>Monatswerte als Tabelle</summary>
+        <div class="scroll"><table id="month-table"></table></div>
+      </details>
     </section>
 
     <section id="settings" hidden>

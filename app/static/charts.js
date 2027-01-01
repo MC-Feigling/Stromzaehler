@@ -2,7 +2,8 @@
 // Kleine SVG-Diagramme ohne externe Abhängigkeiten.
 const Charts = (() => {
   const NS = "http://www.w3.org/2000/svg";
-  const H = 260, L = 48, R = 8, T = 10, B = 24;
+  const L = 48, R = 8, T = 10, B = 24;
+  let H = 260; // wird an die Höhe des Containers angepasst
   const MONTHS = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
 
   function el(parent, tag, attrs = {}, text) {
@@ -14,14 +15,15 @@ const Charts = (() => {
   }
 
   function niceStep(max) {
-    const raw = max / 4;
+    const raw = max / (H < 200 ? 3 : 4);
     const pow = 10 ** Math.floor(Math.log10(raw));
     return [1, 2, 2.5, 5, 10].map((m) => m * pow).find((s) => s >= raw);
   }
 
   function frame(container, max) {
     container.replaceChildren();
-    const W = Math.max(container.clientWidth, 300);
+    const W = Math.max(container.clientWidth, 280);
+    H = Math.max(container.clientHeight, 120);
     const svg = el(container, "svg", { viewBox: `0 0 ${W} ${H}`, role: "img" });
     const step = niceStep(max || 1);
     const top = Math.max(step, Math.ceil((max || 1) / step) * step);
