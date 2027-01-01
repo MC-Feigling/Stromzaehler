@@ -17,6 +17,11 @@ function parseInput(text) {
 }
 
 function toast(message) {
+  if ($("#entry-dialog").open) {
+    $("#entry-error").textContent = message;
+    $("#entry-error").hidden = false;
+    return;
+  }
   const t = $("#toast");
   t.textContent = message;
   t.hidden = false;
@@ -100,11 +105,11 @@ async function refresh() {
 }
 
 // ---------- Übersicht ----------
-function tile(label, value, sub, subClass) {
-  return node("div", { className: "tile" },
+function tile(label, value, sub, valueClass) {
+  return node("div", { className: "stat" },
     node("div", { className: "label" }, label),
-    node("div", { className: "value" }, value),
-    node("div", { className: `sub ${subClass || ""}` }, sub || ""));
+    node("div", { className: `value ${valueClass || ""}` }, value),
+    node("div", { className: "sub" }, sub || ""));
 }
 
 function renderOverview() {
@@ -117,52 +122,54 @@ function renderOverview() {
   $("#year").value = state.year;
 
   const last = state.readings[0];
+  let lastText = "Noch keine Ablesungen – Import unter Einstellungen.";
   if (last) {
     const age = Math.round((Date.parse(state.today) - Date.parse(last.date)) / 864e5);
-    $("#last-info").textContent = `Zuletzt: ${num(last.value)} ${unit} am ${day(last.date)}` +
+    lastText = `Zuletzt: ${num(last.value)} ${unit} am ${day(last.date)}` +
       (age > 14 ? ` – seit ${age} Tagen nicht abgelesen` : "");
-  } else {
-    $("#last-info").textContent = "Noch keine Ablesungen. Vorhandene Daten kannst du unter Einstellungen importieren.";
   }
+  $("#last-info").textContent = lastText;
+  $("#entry-last").textContent = lastText;
 
-  const tiles = [];
-  let delta = "", deltaClass = "";
-  if (cur.total !== null && cur.complete && prev.complete && prev.total > 0) {
+  $("#hero-label").textContent = cur.is_forecast ? `Hochrechnung ${cur.year}` : `${word} ${cur.year}`;
+  $("#hero-value").textContent = cur.total === null ? "–" : `${fmt(cur.total)} ${unit}`;
+  const chip = $("#hero-delta");
+  chip.hidden = !(cur.total !== null && cur.complete && prev.complete && prev.total > 0);
+  if (!chip.hidden) {
     const pct = (cur.total / prev.total - 1) * 100;
-    if (Math.abs(pct) < 0.05) delta = `wie ${prev.year}`;
-    else {
-      delta = `${pct > 0 ? "▲ +" : "▼ "}${fmt(pct, 1)} % zu ${prev.year}`;
-      deltaClass = (pct > 0) !== feedIn ? "bad" : "good";
-    }
+    const same = Math.abs(pct) < 0.05;
+    chip.textContent = same ? `wie ${prev.year}` : `${pct > 0 ? "▲ +" : "▼ "}${fmt(pct, 1)} % zu ${prev.year}`;
+    chip.className = `chip ${same ? "" : (pct > 0) !== feedIn ? "bad" : "good"}`;
   }
-  const label = cur.is_forecast ? `Hochrechnung ${cur.year}` : `${word} ${cur.year}`;
-  tiles.push(tile(label, cur.total === null ? "–" : `${fmt(cur.total)} ${unit}`,
-    delta || (cur.total !== null && !cur.complete ? "unvollständige Daten" : ""), deltaClass));
-  tiles.push(tile("Davon gemessen", cur.actual === null ? "–" : `${fmt(cur.actual)} ${unit}`,
-    cur.actual_days ? `${cur.actual_days} Tage, Ø ${fmt(cur.actual / cur.actual_days, 1)} ${unit}/Tag` : "noch keine Messwerte"));
-  tiles.push(tile(`Jahr ${prev.year}`, prev.total === null ? "–" : `${fmt(prev.total)} ${unit}`,
-    prev.total !== null && !prev.complete ? "unvollständige Daten" : ""));
+  const measured = cur.actual || 0;
+  $("#hero-bar").style.width = `${cur.total > 0 ? Math.min(100, (measured / cur.total) * 100) : 0}%`;
+  $(".progress").classList.toggle("forecast", cur.is_forecast);
+  let progress = cur.total === null ? "Mindestens zwei Ablesungen nötig." : "";
+  if (cur.total !== null) {
+    progress = cur.actual === null ? "noch nichts gemessen" : `${fmt(cur.actual)} ${unit} gemessen`;
+    if (cur.is_forecast) progress += ` · ${fmt(cur.total - measured)} ${unit} Prognose`;
+    else if (!cur.complete) progress += " · unvollständige Daten";
+  }
+  $("#hero-progress").textContent = progress;
+
+  const tiles = [
+    tile(`Jahr ${prev.year}`, prev.total === null ? "–" : `${fmt(prev.total)} ${unit}`,
+      prev.total !== null && !prev.complete ? "unvollständig" : ""),
+    tile("Ø je Tag", cur.total === null ? "–" : `${fmt(cur.total / cur.months.reduce((n, m) => n + m.days, 0), 1)} ${unit}`),
+  ];
   if (cur.cost !== null) {
-    tiles.push(tile(feedIn ? "Vergütung" : "Kosten", eur(cur.cost), cur.is_forecast ? "inkl. Prognose" : ""));
+    tiles.push(tile(feedIn ? "Vergütung" : "Kosten", eur(cur.cost)));
     if (cur.payment > 0 && !feedIn) {
       const diff = cur.cost - cur.payment;
-      tiles.push(tile(diff > 0 ? "Nachzahlung" : "Guthaben", eur(Math.abs(diff)),
-        `Abschläge ${eur(cur.payment)}`, diff > 0 ? "bad" : "good"));
+      tiles.push(tile(diff > 0 ? "Nachzahlung" : "Guthaben", eur(Math.abs(diff)), "", diff > 0 ? "bad" : "good"));
     }
   }
-  $("#tiles").replaceChildren(...tiles, $("#year-tile"));
+  $("#tiles").replaceChildren(...tiles);
 
   const m = cur.method;
-  let text = "";
-  if (m) {
-    const parts = [];
-    if (m.seasonal_days) parts.push(`${m.seasonal_days} Tage nach dem Vorjahresverlauf (Faktor ${fmt(m.factor, 2)})`);
-    if (m.average_days) parts.push(`${m.average_days} Tage mit Ø ${fmt(m.average_per_day, 1)} ${unit}/Tag`);
-    text = `Prognose: ${parts.join(", ")}.`;
-  } else if (cur.total === null) {
-    text = "Für eine Auswertung werden mindestens zwei Ablesungen benötigt.";
-  }
-  $("#method").textContent = text;
+  $("#method").textContent = !m ? "" : m.seasonal_days
+    ? `Prognose nach Vorjahresverlauf (Faktor ${fmt(m.factor, 2)})`
+    : `Prognose mit Ø ${fmt(m.average_per_day, 1)} ${unit}/Tag`;
 
   $("#monthly-title").textContent = `${word} je Monat (${unit})`;
   $("#cumulative-title").textContent = `${word} aufsummiert (${unit})`;
@@ -206,13 +213,13 @@ function resetEntry() {
   state.editId = null;
   form.elements.date.value = state.today;
   $("#replace-fields").hidden = true;
-  $("#cancel-edit").hidden = true;
-  $("#entry-title").hidden = true;
+  $("#entry-error").hidden = true;
+  $("#entry-title").textContent = "Neue Ablesung";
 }
 
 function editReading(r) {
   const f = $("#entry").elements;
-  showTab("overview");
+  resetEntry();
   state.editId = r.id;
   f.date.value = r.date;
   f.value.value = String(r.value).replace(".", ",");
@@ -221,10 +228,8 @@ function editReading(r) {
   f.old_end.value = r.old_end === null ? "" : String(r.old_end).replace(".", ",");
   f.new_start.value = String(r.new_start ?? 0).replace(".", ",");
   $("#replace-fields").hidden = r.old_end === null;
-  $("#cancel-edit").hidden = false;
   $("#entry-title").textContent = `Ablesung vom ${day(r.date)} bearbeiten`;
-  $("#entry-title").hidden = false;
-  window.scrollTo(0, 0);
+  $("#entry-dialog").showModal();
 }
 
 function renderReadings() {
@@ -272,11 +277,15 @@ const formData = (form, numeric) => {
 for (const b of document.querySelectorAll("nav button")) b.onclick = () => showTab(b.dataset.tab);
 $("#meter").onchange = safe(async (e) => { state.meterId = Number(e.target.value); await loadMeter(); });
 $("#year").onchange = safe(async (e) => { state.year = Number(e.target.value); await refresh(); });
-$("#cancel-edit").onclick = resetEntry;
+$("#cancel-edit").onclick = () => $("#entry-dialog").close();
+for (const b of document.querySelectorAll(".add-btn")) {
+  b.onclick = () => { resetEntry(); $("#entry-dialog").showModal(); };
+}
 $("#entry").elements.replaced.onchange = (e) => { $("#replace-fields").hidden = !e.target.checked; };
 
 $("#entry").onsubmit = safe(async (e) => {
   e.preventDefault();
+  $("#entry-error").hidden = true;
   const data = formData(e.target, ["value", "old_end", "new_start"]);
   if (!e.target.elements.replaced.checked) data.old_end = data.new_start = "";
   else if (data.old_end === "") return toast("Bitte den Endstand des alten Zählers angeben.");
@@ -289,6 +298,7 @@ $("#entry").onsubmit = safe(async (e) => {
     if (!confirm(`${err.message}\n\nTrotzdem speichern?`)) return;
     await api(path, method, { ...data, force: true });
   }
+  $("#entry-dialog").close();
   resetEntry();
   await refresh();
   toast("Gespeichert");
