@@ -66,6 +66,7 @@ async function loadMeters(selectId) {
   const select = $("#meter");
   select.replaceChildren(...data.meters.map((m) => node("option", { value: m.id }, m.name)));
   select.value = state.meterId;
+  select.hidden = data.meters.length < 2;
   await loadMeter();
 }
 
@@ -149,7 +150,7 @@ function renderOverview() {
         `Abschläge ${eur(cur.payment)}`, diff > 0 ? "bad" : "good"));
     }
   }
-  $("#tiles").replaceChildren(...tiles);
+  $("#tiles").replaceChildren(...tiles, $("#year-tile"));
 
   const m = cur.method;
   let text = "";
@@ -181,6 +182,7 @@ function renderOverview() {
 
 function renderCharts() {
   if (!state.stats || $("#overview").hidden) return;
+  $("#tooltip").hidden = true;
   const { current: cur, previous: prev } = state.stats;
   const unit = meter().unit;
   const show = (v) => (v === null ? "–" : `${fmt(v)} ${unit}`);
@@ -205,7 +207,7 @@ function resetEntry() {
   form.elements.date.value = state.today;
   $("#replace-fields").hidden = true;
   $("#cancel-edit").hidden = true;
-  $("#entry-title").textContent = "Neue Ablesung";
+  $("#entry-title").hidden = true;
 }
 
 function editReading(r) {
@@ -221,7 +223,8 @@ function editReading(r) {
   $("#replace-fields").hidden = r.old_end === null;
   $("#cancel-edit").hidden = false;
   $("#entry-title").textContent = `Ablesung vom ${day(r.date)} bearbeiten`;
-  $("#entry").scrollIntoView({ behavior: "smooth" });
+  $("#entry-title").hidden = false;
+  window.scrollTo(0, 0);
 }
 
 function renderReadings() {
@@ -255,6 +258,7 @@ function renderTariffs(tariffs) {
 function showTab(name) {
   for (const s of document.querySelectorAll("main > section")) s.hidden = s.id !== name;
   for (const b of document.querySelectorAll("nav button")) b.classList.toggle("active", b.dataset.tab === name);
+  document.body.classList.toggle("fit", name === "overview");
   renderCharts();
 }
 
@@ -358,7 +362,20 @@ $("#import-file").onchange = safe(async (e) => {
   }
 });
 
-let resizeTimer;
-addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(renderCharts, 150); });
+for (const b of document.querySelectorAll(".chart-switch button")) {
+  b.onclick = () => {
+    $(".charts").dataset.show = b.dataset.chart;
+    for (const other of document.querySelectorAll(".chart-switch button")) other.classList.toggle("active", other === b);
+  };
+}
+
+// Neu zeichnen, sobald sich die Größe eines Diagramms ändert (Drehen, Umschalten, Zählerwechsel-Felder)
+let resizeFrame;
+const observer = new ResizeObserver(() => {
+  cancelAnimationFrame(resizeFrame);
+  resizeFrame = requestAnimationFrame(renderCharts);
+});
+observer.observe($("#monthly"));
+observer.observe($("#cumulative"));
 
 safe(() => loadMeters())();
