@@ -17,33 +17,25 @@
       <button data-tab="readings">Ablesungen</button>
       <button data-tab="settings">Einstellungen</button>
     </nav>
+    <button type="button" class="primary add-btn add-top">+ Ablesung</button>
+    <button type="button" id="theme"></button>
   </header>
 
   <main>
     <section id="overview">
-      <form id="entry" class="card">
-        <h2 id="entry-title" hidden>Neue Ablesung</h2>
-        <div class="entry-grid">
-          <label>Datum <input type="date" name="date" required></label>
-          <label>Zählerstand <input type="text" inputmode="decimal" name="value" placeholder="Zählerstand" required autocomplete="off"></label>
-          <label class="note">Notiz <input type="text" name="note" placeholder="Notiz" maxlength="500"></label>
-          <button type="submit" class="primary">Speichern</button>
+      <div id="hero" class="card">
+        <div class="hero-main">
+          <div class="hero-head">
+            <span id="hero-label" class="muted"></span>
+            <select id="year" aria-label="Jahr"></select>
+          </div>
+          <div class="hero-number"><span id="hero-value">–</span><span id="hero-delta" class="chip" hidden></span></div>
+          <div class="progress" aria-hidden="true"><i id="hero-bar"></i></div>
+          <div id="hero-progress" class="small muted"></div>
         </div>
-        <div class="row" id="replace-fields" hidden>
-          <label>Endstand alter Zähler <input type="text" inputmode="decimal" name="old_end"></label>
-          <label>Anfangsstand neuer Zähler <input type="text" inputmode="decimal" name="new_start" value="0"></label>
-        </div>
-        <div class="entry-foot small">
-          <label class="check"><input type="checkbox" name="replaced"> Zählerwechsel</label>
-          <span id="last-info" class="muted"></span>
-          <button type="button" id="cancel-edit" class="small-btn" hidden>Abbrechen</button>
-        </div>
-      </form>
-
-      <div id="tiles" class="tiles">
-        <label class="tile" id="year-tile">Jahr <select id="year"></select></label>
+        <div id="tiles" class="stats"></div>
+        <div class="hero-foot small muted"><span id="last-info"></span><span id="method"></span></div>
       </div>
-      <p id="method" class="muted small"></p>
 
       <div class="chart-switch">
         <button type="button" data-chart="monthly" class="active">Je Monat</button>
@@ -116,9 +108,31 @@
       </form>
     </section>
   </main>
+  <button type="button" class="primary add-btn add-bottom">+ Ablesung</button>
+
+  <dialog id="entry-dialog" aria-labelledby="entry-title">
+    <form id="entry">
+      <h2 id="entry-title">Neue Ablesung</h2>
+      <label>Zählerstand <input type="text" inputmode="decimal" name="value" class="big" required autocomplete="off"></label>
+      <label>Datum <input type="date" name="date" required></label>
+      <label>Notiz <input type="text" name="note" maxlength="500"></label>
+      <label class="check"><input type="checkbox" name="replaced"> Zählerwechsel seit der letzten Ablesung</label>
+      <div class="row" id="replace-fields" hidden>
+        <label>Endstand alter Zähler <input type="text" inputmode="decimal" name="old_end"></label>
+        <label>Anfangsstand neuer Zähler <input type="text" inputmode="decimal" name="new_start" value="0"></label>
+      </div>
+      <p id="entry-last" class="small muted"></p>
+      <p id="entry-error" class="small bad" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" id="cancel-edit">Abbrechen</button>
+        <button type="submit" class="primary">Speichern</button>
+      </div>
+    </form>
+  </dialog>
 
   <div id="toast" role="status" hidden></div>
   <div id="tooltip" hidden></div>
+  <script src="theme.js"></script>
   <script src="charts.js"></script>
   <script src="app.js"></script>
 </body>
